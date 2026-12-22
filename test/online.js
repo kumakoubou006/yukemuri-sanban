@@ -7,7 +7,7 @@ try{
  const A=await tab('アキ');await A.click('#hOnline');await A.screenshot({path:D+'/on_menu.png'});await A.click('#oC');await A.waitForFunction(()=>YS.screen==='setup');const code=await A.evaluate(()=>YS.Net.code);
  const join=async n=>{const p=await tab(n,U+'&room='+code);await p.click('#oJ');await p.waitForFunction(()=>YS.screen==='setup',null,{timeout:40000});return p;};
  const B=await join('ビイ'),C=await join('シイ').catch(e=>{throw e;});await A.waitForFunction(()=>YS.Lobby.seats.filter(s=>s.type==='human').length===3);ck('3人が部屋に入る',1);await A.screenshot({path:D+'/on_host.png'});
- await A.click('[data-st="rep"][data-d="1"]');await B.waitForFunction(()=>YS.Lobby.cfg.rep===24);ck('準備画面の数値が同期',1);ck('参加者は開始できない',await B.evaluate(()=>!document.querySelector('#sGo')&&!!document.querySelector('.sb.ro')));await B.screenshot({path:D+'/on_guest.png'});
+ await A.click('[data-st="rep"][data-d="1"]');await B.waitForFunction(()=>YS.Lobby.cfg.rep===32);ck('準備画面の数値が同期',1);ck('参加者は開始できない',await B.evaluate(()=>!document.querySelector('#sGo')&&!!document.querySelector('.sb.ro')));await B.screenshot({path:D+'/on_guest.png'});
  await A.evaluate(()=>{YS.Lobby.cfg.rep=40;YS.Lobby.cfg.coins=60;YS.Lobby.cfg.baths=5;YS.Lobby.cfg.rounds=8;});await A.click('#sGo');await Promise.all([B,C].map(p=>p.waitForFunction(()=>YS.screen==='game',null,{timeout:20000})));ck('3人の画面で対局が始まる',1);
  ck('相手の手札は届かない',await B.evaluate(()=>YS.U.v.players.filter(p=>p.hand).length===1&&YS.U.v.players[YS.U.seat].name==='ビイ'));
  await B.waitForTimeout(1200);await B.click('#gChat');await B.click('.qs button >> nth=1');await A.waitForFunction(()=>YS.U.chat.length===1);ck('チャットが届く',1);await B.click('#sheet .x');

@@ -1,6 +1,6 @@
 /* オンライン対戦。Trystero(WebRTC)で直接つなぐ */
 const Net=(()=>{
-const APP='yukemuri-sanban-kumakoubou-v1',local=/^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+const APP='yukemuri-sanban-kumakoubou-v2',local=/^(localhost|127\.0\.0\.1)$/.test(location.hostname);
 let room=null,act=null,code='',me='',cid='',hash='',hostPeer='',term=0,isHost=false,alive=new Set(),byPeer=new Map(),dead=new Set(),miss=0,tick=0,H={},electT=0,collect=null,joined=false,phase='';
 const ss={get(k){try{return sessionStorage.getItem(k);}catch(e){return null;}},set(k,v){try{sessionStorage.setItem(k,v);}catch(e){}}};
 /* 部屋ごとの識別子を端末に24時間だけ覚える。別のタブで開き直しても、同じ席に戻れる */

@@ -23,7 +23,7 @@ const G=[
 const S={
  yumomi:{n:'湯もみ衆',c:4,x:'桶をくむ値段が1安くなる',tag:'くむ'},
  nakai:{n:'仲居',c:5,x:'もてなすたび、コイン+1',tag:'もてなす'},
- kojo:{n:'口上師',c:6,x:'もてなすたび、評判+1',tag:'もてなす'},
+ kojo:{n:'口上師',c:7,x:'もてなすたび、評判+1',tag:'もてなす'},
  daiku:{n:'大工',c:4,x:'湯舟の値段が2安くなる',tag:'湯舟'},
  kura:{n:'蔵番',c:3,x:'桶を2つ多く置ける',tag:'置き場'},
  kama:{n:'釜たき',c:3,x:'宿の桶が、ラウンドの終わりにさめない',tag:'湯加減'},
@@ -50,9 +50,9 @@ const MAPS=[
  {n:'火の山',x:'間欠泉が2ラウンドごとに噴き、桶が何度もあつくなる',geyser:2},
  {n:'月の浜',x:'偶数ラウンドは満ち潮。樋の下流2マスはくめないが、もてなすとコイン+1',geyser:3,tide:1}];
 const PERSONA={bath:'名湯ねらい',rep:'評判ねらい',coin:'長者ねらい'};
-const DEFAULTS={map:0,baths:4,rep:22,coins:36,rounds:12,start:4,lvl:1};
+const DEFAULTS={map:0,baths:4,rep:30,coins:38,rounds:12,start:4,lvl:1};
 const LIMITS={baths:[3,5,1],rep:[10,40,2],coins:[16,60,2],rounds:[6,20,1],start:[0,12,1]};
-const BATHCOST=[1,2,4,5,6],BATHTUBS=2,CAP=5,AP=3,TILL=1,HANDMAX=5,HAND0=2,GUESTS=4,STAFFS=3;
+const BATHCOST=[2,3,5,7,8],BATHTUBS=[2,2,2,2,2],CAP=5,AP=3,TILL=1,HANDMAX=5,HAND0=2,GUESTS=4,STAFFS=3;
 const rnd=s=>{s.seed=(s.seed+0x6D2B79F5)|0;let t=Math.imul(s.seed^s.seed>>>15,1|s.seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};
 const ri=(s,n)=>Math.floor(rnd(s)*n);
 const shuffle=(s,a)=>{for(let i=a.length-1;i>0;i--){const j=ri(s,i+1);[a[i],a[j]]=[a[j],a[i]];}return a;};
@@ -61,11 +61,13 @@ const allStaff=()=>SK.flatMap(k=>[k,k]);
 /* 湯は5種類を1組にした袋から出る(かたよりすぎない) */
 function water(s){if(!s.bag.length)s.bag=shuffle(s,[...TK,...TK]);return s.bag.pop();}
 function pull(s,deck,disc){if(!s[deck].length){if(!disc||!s[disc].length)return null;s[deck]=shuffle(s,s[disc]);s[disc]=[];}return s[deck].pop();}
+/* 並んでいない奉公人を山の上から探す */
+function pullStaff(s){let k=s.sdeck.length-1;while(k>=0&&s.staff.includes(s.sdeck[k]))k--;return k<0?null:s.sdeck.splice(k,1)[0];}
 function newGame(cfg,seats,seed){
-  const s={cfg:Object.assign({},DEFAULTS,cfg),seed:seed|0,round:1,idx:0,phase:'play',ver:1,bag:[],flume:[],next:null,popular:null,guests:[],gdeck:[],gdisc:[],staff:[],sdeck:[],hdeck:[],hdisc:[],players:[],ap:AP,card:false,scooped:0,fx:{rep:0},stop:-1,ranking:null,win:null,base:null};
+  const s={cfg:Object.assign({},DEFAULTS,cfg),seed:seed|0,round:1,idx:0,phase:'play',ver:1,bag:[],flume:[],next:null,popular:null,guests:[],gdeck:[],gdisc:[],staff:[],sdeck:[],hdeck:[],hdisc:[],players:[],ap:AP,card:false,hired:false,fx:{rep:0},stop:-1,ranking:null,win:null,base:null};
   s.gdeck=shuffle(s,G.map(g=>g.id));s.sdeck=shuffle(s,allStaff());s.hdeck=shuffle(s,allCards());
   for(let i=0;i<SLOTS;i++)s.flume.push(water(s));s.next=water(s);s.popular=TK[ri(s,5)];
-  for(let i=0;i<GUESTS;i++)s.guests.push(s.gdeck.pop());for(let i=0;i<STAFFS;i++)s.staff.push(s.sdeck.pop());
+  for(let i=0;i<GUESTS;i++)s.guests.push(s.gdeck.pop());for(let i=0;i<STAFFS;i++)s.staff.push(pullStaff(s));
   s.players=seats.map((x,i)=>({i,name:x.name,type:x.type,persona:x.persona||null,h:x.h||'',peer:x.peer||'',away:false,coins:s.cfg.start+(i>1?1:0),rep:0,tubs:[],baths:[],staff:[],guests:[],hand:[],n:0}));
   for(const p of s.players)for(let k=0;k<HAND0;k++)p.hand.push(pull(s,'hdeck','hdisc'));
   s.first=ri(s,seats.length);
@@ -80,6 +82,8 @@ const tide=s=>!!MAPS[s.cfg.map].tide&&s.round%2===0;
 const blocked=(s,i)=>tide(s)&&i>=SLOTS-2;
 const price=(s,p,i)=>Math.max(0,PRICE[zone(i)]-(has(p,'yumomi')?1:0));
 const bathCost=p=>Math.max(0,BATHCOST[Math.min(p.baths.length,4)]-(has(p,'daiku')?2:0));
+const bathTubs=p=>BATHTUBS[Math.min(p.baths.length,4)];
+const back=k=>Math.floor(S[k].c/2);
 const geyserIn=s=>{const g=MAPS[s.cfg.map].geyser;return(g-s.round%g)%g;};
 const fits=(p,tub,w)=>tub.t===w[0]&&(w[1]===0||w[1]===tub.w||p.baths.includes(tub.t));
 /* 注文に使う桶を選ぶ。足りないときは null */
@@ -92,12 +96,12 @@ const snap=s=>{const o=Object.assign({},s);o.base=null;o.ver=0;return JSON.strin
 function flow(s,n,ev){const fell=[],inn=[];for(let k=0;k<n;k++){const f=s.flume.pop();if(f)fell.push(f);s.flume.unshift(s.next);inn.push(s.next);s.next=water(s);}ev.push({e:'flow',n,fell,inn});}
 function check(s,i,a){const p=s.players[i];const no=why=>({ok:false,why});
   if(s.phase!=='play')return no('対局は終わっています');if(cur(s)!==i)return no('ほかの人の手番です');
-  if(['scoop','serve','build','hire','till'].includes(a.a)&&s.ap<1)return no('手数が残っていません');
+  if(['scoop','serve','build','till'].includes(a.a)&&s.ap<1)return no('手数が残っていません');
   switch(a.a){
   case'scoop':{const t=s.flume[a.i];if(!t)return no('ここに湯はありません');if(blocked(s,a.i))return no('満ち潮で、くめません');if(p.tubs.length>=cap(p))return no('桶の置き場がいっぱいです');if(p.coins<price(s,p,a.i))return no('コインが足りません');return{ok:true};}
   case'serve':{const g=s.guests[a.i];if(g==null)return no('客がいません');if(!match(p,G[g].w))return no('注文の湯がそろっていません');return{ok:true};}
-  case'build':{if(!TYPES[a.t])return no('泉質がちがいます');if(p.baths.includes(a.t))return no('この湯舟はもうあります');if(p.tubs.filter(t=>t.t===a.t).length<BATHTUBS)return no(`${TYPES[a.t].n}の桶が${BATHTUBS}つ必要です`);if(p.coins<bathCost(p))return no('コインが足りません');return{ok:true};}
-  case'hire':{const k=s.staff[a.i];if(!k)return no('奉公人がいません');if(p.staff.length>=STAFFMAX)return no(`奉公人は${STAFFMAX}人までです`);if(has(p,k))return no('同じ奉公人は1人までです');if(p.coins<S[k].c)return no('コインが足りません');return{ok:true};}
+  case'build':{if(!TYPES[a.t])return no('泉質がちがいます');if(p.baths.includes(a.t))return no('この湯舟はもうあります');if(p.tubs.filter(t=>t.t===a.t).length<bathTubs(p))return no(`${TYPES[a.t].n}の桶が${bathTubs(p)}つ必要です`);if(p.coins<bathCost(p))return no('コインが足りません');return{ok:true};}
+  case'hire':{const k=s.staff[a.i];if(!k)return no('奉公人がいません');if(s.hired)return no('奉公人を雇えるのは、1手番に1人までです');if(has(p,k))return no('同じ奉公人は1人までです');let c=S[k].c;if(p.staff.length>=STAFFMAX){if(!has(p,a.out))return no('入れ替える奉公人を選んでください');c-=back(a.out);if(a.out==='kura'&&p.tubs.length>CAP)return no('蔵番がいなくなると、桶が置き場に入りきりません');}if(p.coins<c)return no('コインが足りません');return{ok:true};}
   case'till':case'end':return{ok:true};
   case'dump':return p.tubs[a.i]?{ok:true}:no('桶がありません');
   case'undo':return s.base?{ok:true}:no('戻せません');
@@ -112,8 +116,8 @@ function act(s,i,a,sim){const r=check(s,i,a);if(!r.ok)return r;const p=s.players
   case'undo':{const b=JSON.parse(s.base);b.base=s.base;b.players.forEach((q,k)=>{for(const f of['name','type','persona','h','peer','away'])q[f]=s.players[k][f];});for(const k in s)delete s[k];Object.assign(s,b);return{ok:true,ev:[{e:'undo',p:i}]};}
   case'scoop':{const t=s.flume[a.i],c=price(s,p,a.i);p.coins-=c;p.tubs.push({t,w:zone(a.i)});s.flume[a.i]=null;s.ap--;ev.push({e:'scoop',p:i,i:a.i,t,w:zone(a.i),c});break;}
   case'serve':{const g=s.guests[a.i],m=match(p,G[g].w),v=gain(s,p,g),used=m.map(k=>p.tubs[k]);p.tubs=p.tubs.filter((_,k)=>!m.includes(k));p.coins+=v.coin;p.rep+=v.rep;p.guests.push(g);s.guests[a.i]=null;s.fx.rep=0;s.ap--;ev.push({e:'serve',p:i,i:a.i,g,coin:v.coin,rep:v.rep,used});break;}
-  case'build':{const c=bathCost(p);let n=BATHTUBS;const used=[];p.coins-=c;const o=p.tubs.map((t,k)=>k).filter(k=>p.tubs[k].t===a.t).sort((x,y)=>p.tubs[x].w-p.tubs[y].w).slice(0,n);o.forEach(k=>used.push(p.tubs[k]));p.tubs=p.tubs.filter((_,k)=>!o.includes(k));p.baths.push(a.t);s.ap--;ev.push({e:'build',p:i,t:a.t,c,used});break;}
-  case'hire':{const k=s.staff[a.i];p.coins-=S[k].c;p.staff.push(k);s.staff[a.i]=null;s.ap--;if(k==='waka')s.ap++;ev.push({e:'hire',p:i,i:a.i,id:k,c:S[k].c});break;}
+  case'build':{const c=bathCost(p);let n=bathTubs(p);const used=[];p.coins-=c;const o=p.tubs.map((t,k)=>k).filter(k=>p.tubs[k].t===a.t).sort((x,y)=>p.tubs[x].w-p.tubs[y].w).slice(0,n);o.forEach(k=>used.push(p.tubs[k]));p.tubs=p.tubs.filter((_,k)=>!o.includes(k));p.baths.push(a.t);s.ap--;ev.push({e:'build',p:i,t:a.t,c,used});break;}
+  case'hire':{const k=s.staff[a.i],out=p.staff.length>=STAFFMAX?a.out:null,c=S[k].c-(out?back(out):0);p.coins-=c;if(out){p.staff.splice(p.staff.indexOf(out),1);s.sdeck.unshift(out);}p.staff.push(k);s.staff[a.i]=null;s.hired=true;if(k==='waka')s.ap++;if(out==='waka')s.ap=Math.max(0,s.ap-1);ev.push({e:'hire',p:i,i:a.i,id:k,c,out});break;}
   case'till':p.coins+=TILL;s.ap--;ev.push({e:'till',p:i,c:TILL});break;
   case'dump':ev.push({e:'dump',p:i,t:p.tubs[a.i].t});p.tubs.splice(a.i,1);break;
   case'card':{const k=a.id,c=C[k];p.hand.splice(p.hand.indexOf(k),1);s.hdisc.push(k);s.card=true;rv=!!c.rv;const x={e:'card',p:i,id:k,to:a.to,v:a.v};ev.push(x);
@@ -130,8 +134,8 @@ function act(s,i,a,sim){const r=check(s,i,a);if(!r.ok)return r;const p=s.players
   case'end':endTurn(s,i,ev);return{ok:true,ev};}
   if(rv&&!sim)s.base=snap(s);
   return{ok:true,ev};}
-function refill(s,ev){const inn=[];s.guests.forEach((g,k)=>{if(g==null){s.guests[k]=pull(s,'gdeck','gdisc');if(s.guests[k]!=null)inn.push(k);}});s.staff.forEach((g,k)=>{if(!g)s.staff[k]=pull(s,'sdeck');});if(inn.length)ev.push({e:'arrive',at:inn});}
-function startTurn(s,ev){const i=cur(s),p=s.players[i];s.ap=apMax(p);s.card=false;s.fx={rep:0};if(s.stop===i)s.stop=-1;p.n++;
+function refill(s,ev){const inn=[];s.guests.forEach((g,k)=>{if(g==null){s.guests[k]=pull(s,'gdeck','gdisc');if(s.guests[k]!=null)inn.push(k);}});s.staff.forEach((g,k)=>{if(!g)s.staff[k]=pullStaff(s);});if(inn.length)ev.push({e:'arrive',at:inn});}
+function startTurn(s,ev){const i=cur(s),p=s.players[i];s.ap=apMax(p);s.card=false;s.hired=false;s.fx={rep:0};if(s.stop===i)s.stop=-1;p.n++;
   const n=1+(has(p,'yomi')?1:0),got=[];for(let k=0;k<n&&p.hand.length<HANDMAX;k++){const c=pull(s,'hdeck','hdisc');if(c){p.hand.push(c);got.push(c);}}
   ev.push({e:'turn',p:i,got:got.length});s.base=snap(s);}
 function begin(s){const ev=[{e:'round',r:s.round,pop:s.popular}];startTurn(s,ev);return ev;}
@@ -152,14 +156,16 @@ function endRound(s,ev){let w=judge(s);ev.push({e:'judge',w});
   else{s.players.forEach(p=>{if(!has(p,'kama'))p.tubs=p.tubs.map(t=>({t:t.t,w:Math.max(1,t.w-1)}));});ev.push({e:'cool'});}
   const old=s.popular;do{s.popular=TK[ri(s,5)];}while(s.popular===old);ev.push({e:'pop',t:s.popular});
   const g=s.guests.shift();s.gdisc.push(g);s.guests.push(pull(s,'gdeck','gdisc'));ev.push({e:'leave',g});
+  /* 左端の奉公人が旅立ち、次の人が来る */
+  const q=s.staff.shift();s.staff.push(pullStaff(s));if(q)s.sdeck.unshift(q);ev.push({e:'sleave',id:q,now:s.staff.slice()});
   s.round++;ev.push({e:'round',r:s.round,pop:s.popular});}
 
 /* ---------- CPU ---------- */
 const LV=[{beam:2,noise:.05,n:'やさしい'},{beam:6,noise:.012,n:'ふつう'},{beam:12,noise:0,n:'つよい'}];
 const rollPersona=x=>x<.34?'bath':x<.67?'rep':'coin';
-const lite=s=>{const o=Object.assign({},s);o.flume=s.flume.slice();o.guests=s.guests.slice();o.staff=s.staff.slice();o.gdisc=[];o.hdisc=[];o.gdeck=[];o.bag=['a','n','o','k','s'];o.fx={rep:s.fx.rep};o.base=null;
+const lite=s=>{const o=Object.assign({},s);o.flume=s.flume.slice();o.guests=s.guests.slice();o.staff=s.staff.slice();o.gdisc=[];o.hdisc=[];o.gdeck=[];o.sdeck=[];o.bag=['a','n','o','k','s'];o.fx={rep:s.fx.rep};o.base=null;
   o.players=s.players.map(p=>Object.assign({},p,{tubs:p.tubs.slice(),baths:p.baths.slice(),staff:p.staff.slice(),hand:p.hand.slice(),guests:p.guests.slice()}));return o;};
-function weights(s,p,lvl){const q=prog(s,p),W={bath:.62,rep:.62,coin:.5};if(p.persona)W[p.persona]=1.3;
+function weights(s,p,lvl){const q=prog(s,p),W={bath:.62,rep:.62,coin:.5};if(p.rush){for(const k in W)W[k]=k===p.rush?1.5:.12;return W;}if(p.persona)W[p.persona]=1.3;
   /* つよいCPUは、進みぐあいでねらいを切り替える */
   if(lvl>0){const k=['bath','rep','coin'];const f=k.map((n,j)=>W[n]*(.55+q[j]*(lvl>1?1.3:.9)));k.forEach((n,j)=>W[n]=f[j]*1.2);}
   return W;}
@@ -170,7 +176,7 @@ function evalS(s,i,W){const p=s.players[i],c=s.cfg,left=Math.max(0,Math.min(c.ro
   if(p.baths.length>=c.baths||p.rep>=c.rep||p.coins>=c.coins)v+=5;
   /* 桶の使い道 */
   const cnt={};for(const t of p.tubs)cnt[t.t]=(cnt[t.t]||0)+1;
-  let pot=0;for(const k of TK)if(!p.baths.includes(k)&&p.baths.length<c.baths){const n=Math.min(BATHTUBS,cnt[k]||0);pot+=W.bath/c.baths*(n===2?.72:n===1?.27:0);}
+  let pot=0;for(const k of TK)if(!p.baths.includes(k)&&p.baths.length<c.baths){const nd=bathTubs(p),n=Math.min(nd,cnt[k]||0);pot+=W.bath/c.baths*(n===nd?.72:n===2?.46:n===1?(nd===2?.27:.18):0);}
   const cool=geyserIn(s)===0?t=>3:has(p,'kama')?t=>t:t=>Math.max(1,t-1);let best=0,second=0;
   for(const g of s.guests){if(g==null)continue;const x=G[g];const val=W.rep*x.r/c.rep+W.coin*(x.c+(x.w.some(w=>w[0]===s.popular)?0:0))/c.coins;let ok=0;const used=[];
     for(const w of x.w){let b=0,bj=-1;p.tubs.forEach((t,j)=>{if(used.includes(j)||t.t!==w[0])return;const tw=cool(t.w);const f=w[1]===0||p.baths.includes(t.t)||tw===w[1]?1:tw>w[1]?.75:.1;if(f>b){b=f;bj=j;}});if(bj>=0){used.push(bj);ok+=b;}}
@@ -187,8 +193,8 @@ function moves(s,i){const p=s.players[i],o=[];
   if(s.ap>0){const seen=new Set();for(let k=SLOTS-1;k>=0;k--){const t=s.flume[k];if(!t||seen.has(t+zone(k)))continue;const a={a:'scoop',i:k};if(check(s,i,a).ok){seen.add(t+zone(k));o.push(a);}}
     for(let k=0;k<s.guests.length;k++)if(s.guests[k]!=null&&check(s,i,{a:'serve',i:k}).ok)o.push({a:'serve',i:k});
     for(const t of TK)if(check(s,i,{a:'build',t}).ok)o.push({a:'build',t});
-    for(let k=0;k<s.staff.length;k++)if(check(s,i,{a:'hire',i:k}).ok)o.push({a:'hire',i:k});
     o.push({a:'till'});}
+  if(!s.hired)for(let k=0;k<s.staff.length;k++)for(const out of p.staff.length>=STAFFMAX?p.staff:[undefined]){const a={a:'hire',i:k,out};if(check(s,i,a).ok)o.push(a);}
   if(!s.card)for(const k of new Set(p.hand)){const c=C[k];if(c.to==='auto')continue;
     if(c.to==='tub')p.tubs.forEach((t,j)=>{for(const v of k==='hana'?TK:[1,2,3])if(check(s,i,{a:'card',id:k,i:j,v}).ok)o.push({a:'card',id:k,i:j,v});});
     else if(c.to==='foe')s.players.forEach((q,j)=>{if(j===i)return;const n=k==='oke'?q.tubs.length:1;for(let z=0;z<n;z++)if(check(s,i,{a:'card',id:k,to:j,i:z}).ok)o.push({a:'card',id:k,to:j,i:z});});
@@ -198,7 +204,7 @@ function cpu(s,i){/* 次の一手を返す */
   const p=s.players[i],lvl=s.cfg.lvl==null?1:s.cfg.lvl,L=LV[lvl],W=weights(s,p,lvl);
   const val=o=>{let v=evalS(o,i,W);if(lvl>0)o.players.forEach((q,j)=>{if(j!==i)v-=(lvl>1?.35:.22)*Math.pow(threat(o,q),2);});return v;};
   let beam=[{s:lite(s),path:[],v:val(s)}],best=beam[0];
-  for(let d=0;d<s.ap+2;d++){const nx=[];for(const b of beam)for(const m of moves(b.s,i)){const o=lite(b.s);const r=act(o,i,m,true);if(!r.ok)continue;nx.push({s:o,path:b.path.length?b.path:[m],v:val(o)+(L.noise?(Math.random()-.5)*L.noise:0)});}
+  for(let d=0;d<s.ap+3;d++){const nx=[];for(const b of beam)for(const m of moves(b.s,i)){const o=lite(b.s);const r=act(o,i,m,true);if(!r.ok)continue;nx.push({s:o,path:b.path.length?b.path:[m],v:val(o)+(L.noise?(Math.random()-.5)*L.noise:0)});}
     if(!nx.length)break;nx.sort((a,b)=>b.v-a.v);beam=nx.slice(0,L.beam);if(beam[0].v>best.v+1e-9)best=beam[0];}
   if(best.path.length)return best.path[0];
   /* いい手がないとき */
@@ -216,6 +222,6 @@ function rebuild(v,hands,seed){const s=JSON.parse(JSON.stringify(v));for(const k
   s.players.forEach((p,i)=>{p.hand=(hands[i]||[]).filter(c=>C[c]&&take(c)).slice(0,p.hn);});shuffle(s,pool);s.players.forEach(p=>{while(p.hand.length<p.hn&&pool.length)p.hand.push(pool.pop());delete p.hn;});s.hdeck=pool;
   const gu=new Set([...s.guests,...s.gdisc,...s.players.flatMap(p=>p.guests)]);s.gdeck=shuffle(s,G.map(g=>g.id).filter(g=>!gu.has(g)));
   const st=allStaff();[...s.staff,...s.players.flatMap(p=>p.staff)].forEach(k=>{const j=st.indexOf(k);if(j>=0)st.splice(j,1);});s.sdeck=shuffle(s,st);s.base=s.phase==='play'?snap(s):null;return s;}
-return{TYPES,TK,TEMP,SLOTS,zone,PRICE,FLOW,G,S,SK,STAFFMAX,C,CK,MAPS,PERSONA,DEFAULTS,LIMITS,BATHCOST,BATHTUBS,CAP,AP,TILL,HANDMAX,HAND0,GUESTS,LV,WAYS,newGame,begin,act,check,cur,has,cap,apMax,tide,blocked,price,bathCost,geyserIn,fits,match,gain,prog,score,judge,cpu,rollPersona,view,rebuild,allCards,allStaff,snap,evalS};
+return{TYPES,TK,TEMP,SLOTS,zone,PRICE,FLOW,G,S,SK,STAFFMAX,C,CK,MAPS,PERSONA,DEFAULTS,LIMITS,BATHCOST,BATHTUBS,CAP,AP,TILL,HANDMAX,HAND0,GUESTS,LV,WAYS,newGame,begin,act,check,cur,has,cap,apMax,tide,blocked,price,bathCost,bathTubs,back,geyserIn,fits,match,gain,prog,score,judge,cpu,rollPersona,view,rebuild,allCards,allStaff,snap,evalS};
 })();
 if(typeof module!=='undefined')module.exports=E;

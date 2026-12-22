@@ -4,7 +4,7 @@
 
 **遊ぶ:** https://kumakoubou006.github.io/yukemuri-sanban/
 
-- 勝ち方は、名湯(湯舟4種類)・評判(22)・長者(コイン36枚)の3つ。数値は準備画面で変えられます
+- 勝ち方は、名湯(湯舟4種類)・評判(30)・長者(コイン38枚)の3つ。数値は準備画面で変えられます
 - CPUの強さは3段階。招待リンクとランダムマッチで、オンライン対戦もできます
 - 無料。登録・課金・広告はありません
 - 作者: [@kuma_koubou006](https://x.com/kuma_koubou006)
@@ -29,8 +29,10 @@ python3 tools/build.py       # index.html を作る
 python3 tools/pages.py       # 規約ページを作る
 node tools/og.js             # ogp.png を作る(Playwright が必要)
 node tools/sim.js 400 4 0    # CPUどうしの自動対戦(回数 人数 温泉街)
+node tools/rush.js 100 4     # 1つの勝ち方に一直線で進んだときの速さ
 node test/rules.js           # ルールの確認
 node test/auto.js            # 画面を動かして最後まで遊ぶ
+node test/drag.js            # つかんだ札が残らないことの確認
 node test/online.js          # オンライン対戦の確認
 node test/shot.js 出力先     # 各場面のスクリーンショット
 ```
