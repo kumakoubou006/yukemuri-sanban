@@ -117,7 +117,7 @@ function act(s,i,a,sim){const r=check(s,i,a);if(!r.ok)return r;const p=s.players
   case'scoop':{const t=s.flume[a.i],c=price(s,p,a.i);p.coins-=c;p.tubs.push({t,w:zone(a.i)});s.flume[a.i]=null;s.ap--;ev.push({e:'scoop',p:i,i:a.i,t,w:zone(a.i),c});break;}
   case'serve':{const g=s.guests[a.i],m=match(p,G[g].w),v=gain(s,p,g),used=m.map(k=>p.tubs[k]);p.tubs=p.tubs.filter((_,k)=>!m.includes(k));p.coins+=v.coin;p.rep+=v.rep;p.guests.push(g);s.guests[a.i]=null;s.fx.rep=0;s.ap--;ev.push({e:'serve',p:i,i:a.i,g,coin:v.coin,rep:v.rep,used});break;}
   case'build':{const c=bathCost(p);let n=bathTubs(p);const used=[];p.coins-=c;const o=p.tubs.map((t,k)=>k).filter(k=>p.tubs[k].t===a.t).sort((x,y)=>p.tubs[x].w-p.tubs[y].w).slice(0,n);o.forEach(k=>used.push(p.tubs[k]));p.tubs=p.tubs.filter((_,k)=>!o.includes(k));p.baths.push(a.t);s.ap--;ev.push({e:'build',p:i,t:a.t,c,used});break;}
-  case'hire':{const k=s.staff[a.i],out=p.staff.length>=STAFFMAX?a.out:null,c=S[k].c-(out?back(out):0);p.coins-=c;if(out){p.staff.splice(p.staff.indexOf(out),1);s.sdeck.unshift(out);}p.staff.push(k);s.staff[a.i]=null;s.hired=true;if(k==='waka')s.ap++;if(out==='waka')s.ap=Math.max(0,s.ap-1);ev.push({e:'hire',p:i,i:a.i,id:k,c,out});break;}
+  case'hire':{const k=s.staff[a.i],out=p.staff.length>=STAFFMAX?a.out:null,c=S[k].c-(out?back(out):0);p.coins-=c;if(out){p.staff.splice(p.staff.indexOf(out),1);s.sdeck.unshift(out);}p.staff.push(k);/* 空いた所は左へ詰める。右端は手番の終わりに埋まる */s.staff.splice(a.i,1);s.staff.push(null);s.hired=true;if(k==='waka')s.ap++;if(out==='waka')s.ap=Math.max(0,s.ap-1);ev.push({e:'hire',p:i,i:a.i,id:k,c,out});break;}
   case'till':p.coins+=TILL;s.ap--;ev.push({e:'till',p:i,c:TILL});break;
   case'dump':ev.push({e:'dump',p:i,t:p.tubs[a.i].t});p.tubs.splice(a.i,1);break;
   case'card':{const k=a.id,c=C[k];p.hand.splice(p.hand.indexOf(k),1);s.hdisc.push(k);s.card=true;rv=!!c.rv;const x={e:'card',p:i,id:k,to:a.to,v:a.v};ev.push(x);
@@ -134,7 +134,7 @@ function act(s,i,a,sim){const r=check(s,i,a);if(!r.ok)return r;const p=s.players
   case'end':endTurn(s,i,ev);return{ok:true,ev};}
   if(rv&&!sim)s.base=snap(s);
   return{ok:true,ev};}
-function refill(s,ev){const inn=[];s.guests.forEach((g,k)=>{if(g==null){s.guests[k]=pull(s,'gdeck','gdisc');if(s.guests[k]!=null)inn.push(k);}});s.staff.forEach((g,k)=>{if(!g)s.staff[k]=pullStaff(s);});if(inn.length)ev.push({e:'arrive',at:inn});}
+function refill(s,ev){const inn=[];s.guests.forEach((g,k)=>{if(g==null){s.guests[k]=pull(s,'gdeck','gdisc');if(s.guests[k]!=null)inn.push(k);}});const was=s.staff.filter(Boolean);s.staff=was.slice();while(s.staff.length<STAFFS)s.staff.push(pullStaff(s));if(inn.length||was.length<STAFFS)ev.push({e:'arrive',at:inn,st:was.length});}
 function startTurn(s,ev){const i=cur(s),p=s.players[i];s.ap=apMax(p);s.card=false;s.hired=false;s.fx={rep:0};if(s.stop===i)s.stop=-1;p.n++;
   const n=1+(has(p,'yomi')?1:0),got=[];for(let k=0;k<n&&p.hand.length<HANDMAX;k++){const c=pull(s,'hdeck','hdisc');if(c){p.hand.push(c);got.push(c);}}
   ev.push({e:'turn',p:i,got:got.length});s.base=snap(s);}
@@ -222,6 +222,6 @@ function rebuild(v,hands,seed){const s=JSON.parse(JSON.stringify(v));for(const k
   s.players.forEach((p,i)=>{p.hand=(hands[i]||[]).filter(c=>C[c]&&take(c)).slice(0,p.hn);});shuffle(s,pool);s.players.forEach(p=>{while(p.hand.length<p.hn&&pool.length)p.hand.push(pool.pop());delete p.hn;});s.hdeck=pool;
   const gu=new Set([...s.guests,...s.gdisc,...s.players.flatMap(p=>p.guests)]);s.gdeck=shuffle(s,G.map(g=>g.id).filter(g=>!gu.has(g)));
   const st=allStaff();[...s.staff,...s.players.flatMap(p=>p.staff)].forEach(k=>{const j=st.indexOf(k);if(j>=0)st.splice(j,1);});s.sdeck=shuffle(s,st);s.base=s.phase==='play'?snap(s):null;return s;}
-return{TYPES,TK,TEMP,SLOTS,zone,PRICE,FLOW,G,S,SK,STAFFMAX,C,CK,MAPS,PERSONA,DEFAULTS,LIMITS,BATHCOST,BATHTUBS,CAP,AP,TILL,HANDMAX,HAND0,GUESTS,LV,WAYS,newGame,begin,act,check,cur,has,cap,apMax,tide,blocked,price,bathCost,bathTubs,back,geyserIn,fits,match,gain,prog,score,judge,cpu,rollPersona,view,rebuild,allCards,allStaff,snap,evalS};
+return{TYPES,TK,TEMP,SLOTS,zone,PRICE,FLOW,G,S,SK,STAFFMAX,C,CK,MAPS,PERSONA,DEFAULTS,LIMITS,BATHCOST,BATHTUBS,CAP,AP,TILL,HANDMAX,HAND0,GUESTS,STAFFS,LV,WAYS,newGame,begin,act,check,cur,has,cap,apMax,tide,blocked,price,bathCost,bathTubs,back,geyserIn,fits,match,gain,prog,score,judge,cpu,rollPersona,view,rebuild,allCards,allStaff,snap,evalS};
 })();
 if(typeof module!=='undefined')module.exports=E;
