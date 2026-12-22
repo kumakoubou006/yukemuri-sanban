@@ -1,0 +1,22 @@
+{
+  "name": "yukemuri-sanban",
+  "version": "1.0.0",
+  "description": "湯けむり三番勝負",
+  "scripts": {
+    "build": "python3 tools/build.py",
+    "test": "node test/rules.js"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "@expo-google-fonts/kaisei-decol": "^0.4.2",
+    "@expo-google-fonts/potta-one": "^0.4.1",
+    "@expo-google-fonts/zen-kaku-gothic-new": "^0.4.2",
+    "esbuild": "^0.28.2",
+    "pngjs": "^7.0.0",
+    "trystero": "^0.27.0",
+    "ws": "^8.23.4"
+  },
+  "private": true
+}
